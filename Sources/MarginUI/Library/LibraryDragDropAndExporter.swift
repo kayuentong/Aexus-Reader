@@ -198,6 +198,9 @@ public enum LibraryImportExportCoordinator {
         panel.canChooseDirectories = true
         panel.resolvesAliases = true
         panel.allowedContentTypes = allowedImportContentTypes
+        if let defaultFolder = MarginDefaultLibraryFolder.url(from: store.defaultLibraryFolderPath) {
+            panel.directoryURL = defaultFolder
+        }
 
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
         handleIncomingURLs(

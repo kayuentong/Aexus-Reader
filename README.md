@@ -90,6 +90,7 @@ Aexus Reader 的核心设计理念是**「导入 → 精读摘录 → 脑图 / �
 
 ### 1. 导入文档与管理资料库
 - **快速导入**：点击右上角 **`+ 导入`**（或按 `⌘O`），或直接将本地 **PDF、EPUB、Markdown、Word / PPT / Excel / Pages / Keynote、图片、音视频（MP4/MOV/MP3/M4A）** 拖入资料库窗口。
+- **默认资料库文件夹**：在左上角 **`≡` → 界面设置** 中选择「默认资料库文件夹」；路径会写入应用偏好（`library.default-folder`），启动或更改后自动扫描该文件夹，把尚未入库的文档导入资料库，之后无需反复挑选同一目录。也可用 CLI：`aexus-margin settings set library.default-folder ~/Documents/Papers`。
 - **零风险托管**：文档会自动托管至本地资料库，多级文件夹与 `#标签` 自由归类；支持多选批量建学习集、移动、打标签、移入回收站或恢复，彻底删除也不会误删磁盘原文件。
 - **五套主题与外观切换**：点击左上角 **`≡`** 切换 **白色 / 棕褐色 / 灰色 / 暗黑 / 绿色** 五套全局护眼主题，可独立控制「暗黑模式下图片颜色校正」（彩色插图不反色）及默认复习算法（**FSRS v5 / SM-2**）。
 
@@ -327,7 +328,7 @@ AEXUS_HEADLESS_TEST=1 swift test
 | 文档 | 说明 |
 | :--- | :--- |
 | [Docs/Architecture.md](Docs/Architecture.md) | 模块边界、异步仓储、Provider 注册机制与离屏快照架构 |
-| [Docs/CLI_Coverage.md](Docs/CLI_Coverage.md) | `aexus-margin` / `aexus-xmind` 完整命令矩阵与 53 项共享偏好 |
+| [Docs/CLI_Coverage.md](Docs/CLI_Coverage.md) | `aexus-margin` / `aexus-xmind` 完整命令矩阵与 54 项共享偏好 |
 | [Docs/XMIND_INTEGRATION.md](Docs/XMIND_INTEGRATION.md) | XMind 工作簿引擎、书页重组、扩展笔记与本地备份细节 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本更新日志 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 开发环境与贡献指南 |

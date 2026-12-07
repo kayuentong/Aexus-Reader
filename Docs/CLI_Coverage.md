@@ -38,7 +38,7 @@ JSON、JSONL、quiet、stdin 等全局格式能力不表示每个子命令接受
 
 ## 共享的类型化偏好
 
-当前目录共有 53 项，涵盖主题、阅读器（含 EPUB 排版与竖向双页）、学习集、摘录、脑图、研究浏览器与复习朗读偏好。`key`、明确的别名和 `storageKey` 映射同一个定义；数值范围、枚举及批量写入均经过统一验证。当前列表由 `aexus-margin settings list --json` 返回。
+当前目录共有 54 项，涵盖主题、阅读器（含 EPUB 排版与竖向双页）、学习集、摘录、脑图、研究浏览器、复习朗读与默认资料库文件夹偏好。`key`、明确的别名和 `storageKey` 映射同一个定义；数值范围、枚举及批量写入均经过统一验证。当前列表由 `aexus-margin settings list --json` 返回。`library.default-folder` 保存用户选择的默认扫描文件夹路径，启动或更新后会导入其中尚未入库的 PDF 等文档。
 
 | 类别 | 数量 | canonical keys |
 | --- | ---: | --- |

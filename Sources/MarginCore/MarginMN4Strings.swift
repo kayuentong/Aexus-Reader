@@ -144,6 +144,16 @@ public enum MarginMN4Strings {
         public static let green = "绿色"
         public static let darkImageColorCorrection = "暗黑模式下图片颜色校正"
         public static let smartCropMargins = "智能裁边切除页边多余留白"
+        public static let defaultLibraryFolder = "默认资料库文件夹"
+        public static let defaultLibraryFolderEN = "Default Library Folder"
+        public static let chooseDefaultLibraryFolder = "选择文件夹…"
+        public static let chooseDefaultLibraryFolderEN = "Choose Folder…"
+        public static let clearDefaultLibraryFolder = "清除"
+        public static let clearDefaultLibraryFolderEN = "Clear"
+        public static let defaultLibraryFolderUnset = "未设置"
+        public static let defaultLibraryFolderUnsetEN = "Not set"
+        public static let defaultLibraryFolderHelp = "启动时自动扫描该文件夹中的 PDF 等文档"
+        public static let defaultLibraryFolderHelpEN = "Scan this folder for PDFs and documents on launch"
     }
 }
 

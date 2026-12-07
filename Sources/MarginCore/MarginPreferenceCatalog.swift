@@ -183,7 +183,8 @@ public enum MarginPreferenceCatalog {
         choice("review.algorithm", "review_algorithm", "review", ReviewAlgorithm.fsrs.rawValue, ReviewAlgorithm.allCases.map(\.rawValue), legacy: ["review.algorithm"]),
         numeric("review.desired-retention", "review.fsrs.desiredRetention", "review", 0.90, 0.70, 0.97),
         choice("review.speech.speed", "review.speech.speed", "review", "default", ["default", "slow", "fast", "very-fast"]),
-        choice("review.speech.language", "review.speech.language", "review", "auto", ["auto", "en-US", "zh-CN", "pt-PT", "fr-FR", "de-DE", "it-IT", "es-ES", "ru-RU", "ja-JP", "ko-KR"])
+        choice("review.speech.language", "review.speech.language", "review", "auto", ["auto", "en-US", "zh-CN", "pt-PT", "fr-FR", "de-DE", "it-IT", "es-ES", "ru-RU", "ja-JP", "ko-KR"]),
+        textual(MarginDefaultLibraryFolder.preferenceKey, "library.default_folder", "library", "")
     ]
 
     public static var categories: [String] { Array(Set(definitions.map(\.category))).sorted() }
@@ -511,6 +512,11 @@ public enum MarginPreferenceCatalog {
             case ("map.zoom", .number(let value)): store.mindMapZoomScale = value
             case ("review.algorithm", .string(let raw)):
                 if let value = ReviewAlgorithm(rawValue: raw), store.reviewAlgorithm != value { store.reviewAlgorithm = value }
+            case (MarginDefaultLibraryFolder.preferenceKey, .string(let raw)):
+                let normalized = MarginDefaultLibraryFolder.normalize(raw)
+                if store.defaultLibraryFolderPath != normalized {
+                    store.defaultLibraryFolderPath = normalized
+                }
             default: break
             }
         }
