@@ -15,6 +15,10 @@ public enum ShowcaseWorkspaceSeeder {
         if ProcessInfo.processInfo.environment["AEXUS_SKIP_SEED"] == "1" {
             return
         }
+        // A configured default library folder becomes the source of first-run content.
+        if !store.defaultLibraryFolderPath.isEmpty {
+            return
+        }
         guard store.documents.isEmpty && store.studySets.isEmpty else {
             return
         }

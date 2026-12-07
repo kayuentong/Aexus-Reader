@@ -1536,6 +1536,67 @@ struct LibrarySettingsPopoverView: View {
                 .fill(sb.sectionDivider)
                 .frame(height: MarginTokens.Stroke.hairline)
 
+            Text(MarginMN4Strings.Theme.defaultLibraryFolder)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(sb.sectionHeader)
+
+            Text(MarginMN4Strings.Theme.defaultLibraryFolderHelp)
+                .font(.system(size: 11, weight: .regular))
+                .foregroundStyle(sb.sectionHeader)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(defaultLibraryFolderDisplayPath)
+                .font(.system(size: 11, weight: .regular))
+                .foregroundStyle(sb.rowText)
+                .lineLimit(2)
+                .help(store.defaultLibraryFolderPath.isEmpty
+                      ? MarginMN4Strings.Theme.defaultLibraryFolderUnset
+                      : store.defaultLibraryFolderPath)
+
+            HStack(spacing: MarginTokens.Spacing.xxs) {
+                Button {
+                    chooseDefaultLibraryFolder()
+                } label: {
+                    Text(MarginMN4Strings.Theme.chooseDefaultLibraryFolder)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(sb.activeTint)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 26)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(sb.selectedPill)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .marginPointingHand()
+                .accessibilityIdentifier("mn4.library.settings.defaultFolder.choose")
+
+                if !store.defaultLibraryFolderPath.isEmpty {
+                    Button {
+                        store.defaultLibraryFolderPath = ""
+                    } label: {
+                        Text(MarginMN4Strings.Theme.clearDefaultLibraryFolder)
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(sb.iconIdle)
+                            .frame(width: 52)
+                            .frame(height: 26)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(sb.popoverCardFill)
+                            )
+                            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .marginPointingHand()
+                    .accessibilityIdentifier("mn4.library.settings.defaultFolder.clear")
+                }
+            }
+
+            Rectangle()
+                .fill(sb.sectionDivider)
+                .frame(height: MarginTokens.Stroke.hairline)
+
             Button {
                 isPresented = false
                 store.isOmniSearchPresented = false
@@ -1560,9 +1621,38 @@ struct LibrarySettingsPopoverView: View {
             .marginPointingHand()
         }
         .padding(MarginTokens.Spacing.lg)
-        .frame(width: 256)
+        .frame(width: 280)
         .mn4PopoverChrome(palette: store.palette)
         .accessibilityIdentifier("mn4.library.settingsPopover")
+    }
+
+    private var defaultLibraryFolderDisplayPath: String {
+        let path = store.defaultLibraryFolderPath
+        guard !path.isEmpty else { return MarginMN4Strings.Theme.defaultLibraryFolderUnset }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        if path.hasPrefix(home + "/") {
+            return "~" + String(path.dropFirst(home.count))
+        }
+        if path == home { return "~" }
+        return path
+    }
+
+    private func chooseDefaultLibraryFolder() {
+        guard !LibraryImportExportCoordinator.isHeadlessEnvironment else { return }
+        let panel = NSOpenPanel()
+        panel.title = MarginMN4Strings.Theme.defaultLibraryFolder
+        panel.prompt = "选择"
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.resolvesAliases = true
+        if let current = MarginDefaultLibraryFolder.url(from: store.defaultLibraryFolderPath) {
+            panel.directoryURL = current
+        }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        store.defaultLibraryFolderPath = url.path
+        isPresented = false
     }
 }
 

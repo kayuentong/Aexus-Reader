@@ -24,7 +24,7 @@ public enum MarginCLISettingsCommand {
         case "list":
             try validateOptions(cmd, allowed: ["category", "group"])
             guard cmd.positionals.count <= 2 else {
-                throw MarginCLIError.usage("Usage: settings list [--category theme|reader|excerpt|map|review|study|research]")
+                throw MarginCLIError.usage("Usage: settings list [--category theme|reader|excerpt|map|review|study|research|library]")
             }
             let category = cmd.flag("category", "group")?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if let category, !MarginPreferenceCatalog.categories.contains(category) {

@@ -468,6 +468,22 @@ public final class MarginWorkspaceStore: ObservableObject {
             persistWorkspacePreference("review.algorithm", value: reviewAlgorithm.rawValue) { reviewAlgorithm = oldValue }
         }
     }
+    /// Absolute path to the user-chosen default library folder (PDF / document scan source).
+    @Published public var defaultLibraryFolderPath: String = "" {
+        didSet {
+            guard oldValue != defaultLibraryFolderPath else { return }
+            let normalized = MarginDefaultLibraryFolder.normalize(defaultLibraryFolderPath)
+            if normalized != defaultLibraryFolderPath {
+                defaultLibraryFolderPath = normalized
+                return
+            }
+            persistWorkspacePreference(
+                MarginDefaultLibraryFolder.preferenceKey,
+                value: defaultLibraryFolderPath
+            ) { defaultLibraryFolderPath = oldValue }
+            scheduleDefaultLibraryFolderScan()
+        }
+    }
     @Published public var contentMutationRevision: UInt64 = 0
 
     // Reading Location History (⌘[ / ⌘])
@@ -561,6 +577,8 @@ public final class MarginWorkspaceStore: ObservableObject {
     private var readerProgressWorker: Task<Void, Error>?
     private var readerProgressRevision: UInt64 = 0
     private var preferenceSnapshotRevision: UInt64 = 0
+    private var defaultLibraryFolderScanTask: Task<Void, Never>?
+    private var lastScannedDefaultLibraryFolderPath: String?
     private var acceptedReaderProgressEvents = 0
     private var duplicateReaderProgressEvents = 0
     private var completedReaderProgressBatches = 0
@@ -627,6 +645,7 @@ public final class MarginWorkspaceStore: ObservableObject {
         preferenceWorker?.cancel()
         preferenceCompletionTask?.cancel()
         readerProgressPersistenceTask?.cancel()
+        defaultLibraryFolderScanTask?.cancel()
         // An already-started value-only database batch is allowed to finish.
         if darwinNotifyToken != -1 {
             notify_cancel(darwinNotifyToken)
@@ -1087,6 +1106,102 @@ public final class MarginWorkspaceStore: ObservableObject {
     public func deleteFolder(id: String) {
         performMutation { try? database.deleteFolder(id: id) }
         folders = database.listFolders()
+    }
+
+    /// Schedules a background scan of the configured default library folder.
+    /// Skips headless test runs; call `syncDefaultLibraryFolder(force: true)` from tests.
+    public func scheduleDefaultLibraryFolderScan() {
+        let path = defaultLibraryFolderPath
+        guard !path.isEmpty else {
+            lastScannedDefaultLibraryFolderPath = nil
+            defaultLibraryFolderScanTask?.cancel()
+            defaultLibraryFolderScanTask = nil
+            return
+        }
+        if ProcessInfo.processInfo.environment["AEXUS_HEADLESS_TEST"] == "1" {
+            return
+        }
+        defaultLibraryFolderScanTask?.cancel()
+        let expectedPath = path
+        defaultLibraryFolderScanTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            guard let self, !Task.isCancelled else { return }
+            guard self.defaultLibraryFolderPath == expectedPath else { return }
+            _ = await self.syncDefaultLibraryFolder(force: false)
+            if self.defaultLibraryFolderScanTask != nil {
+                self.defaultLibraryFolderScanTask = nil
+            }
+        }
+    }
+
+    /// Imports newly discovered supported files from the default library folder.
+    @discardableResult
+    public func syncDefaultLibraryFolder(force: Bool = false) async -> [MarginDocument] {
+        let path = defaultLibraryFolderPath
+        guard !path.isEmpty else {
+            lastScannedDefaultLibraryFolderPath = nil
+            return []
+        }
+        guard let root = MarginDefaultLibraryFolder.url(from: path) else {
+            if force || isDefaultStore {
+                showToast("默认资料库文件夹不可用：\(path)")
+            }
+            return []
+        }
+        let pending: [MarginDefaultLibraryFolder.PendingImport]
+        do {
+            pending = try MarginDefaultLibraryFolder.enumeratePendingImports(
+                root: root,
+                existingDocuments: documents
+            )
+        } catch is CancellationError {
+            return []
+        } catch {
+            showToast("扫描默认资料库失败：\(error.localizedDescription)")
+            return []
+        }
+        lastScannedDefaultLibraryFolderPath = path
+        guard !pending.isEmpty else { return [] }
+
+        var folderCache = folders
+        var imported: [MarginDocument] = []
+        let importer = MarginDocumentImportService(database: database, indexingScope: documentIndexingScope)
+        for item in pending {
+            if Task.isCancelled { break }
+            do {
+                let folderID = try performMutation {
+                    try MarginDefaultLibraryFolder.ensureFolderID(
+                        for: item.relativeDirectories,
+                        folders: &folderCache,
+                        database: database
+                    )
+                }
+                let document = try await Task.detached(priority: .userInitiated) {
+                    try importer.importDocument(at: item.url, folderID: folderID)
+                }.value
+                imported.append(document)
+            } catch is CancellationError {
+                break
+            } catch {
+                // Continue scanning remaining files; surface the first failure after the batch.
+                if imported.isEmpty {
+                    showToast("默认资料库导入失败：\(item.url.lastPathComponent)：\(error.localizedDescription)")
+                }
+            }
+        }
+        if !folderCache.isEmpty, folderCache != folders {
+            folders = database.listFolders()
+        }
+        if !imported.isEmpty {
+            contentMutationRevision &+= 1
+            await refreshDocumentListAfterImport()
+            for document in imported where !documents.contains(where: { $0.id == document.id }) {
+                documents.insert(document, at: 0)
+            }
+            syncIPCStatusCache()
+            showToast("已从默认资料库导入 \(imported.count) 份文档")
+        }
+        return imported
     }
 
     @discardableResult
